@@ -207,21 +207,59 @@ input:checked + .slider:before {
     transform: translateX(22px);
 }
 
+.remark-wrapper {
+    background: #fafafa;
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #eee;
+    transition: all 0.2s ease;
+}
+
+.remark-wrapper:focus-within {
+    border-color: #6f4e37;
+    background: #fff;
+}
+
 .remark-input {
     width: 100%;
-    border: 1px solid #eee;
-    border-radius: 10px;
-    padding: 12px;
+    border: none;
+    padding: 4px;
     font-size: 15px;
     resize: none;
-    background: #fafafa;
+    background: transparent;
     font-family: inherit;
+    outline: none;
 }
 
 .remark-input:focus {
     outline: none;
-    border-color: #6f4e37;
-    background: #fff;
+}
+
+.remark-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #eee;
+}
+
+.remark-tip {
+    font-size: 12px;
+    color: #999;
+}
+
+.char-count {
+    font-size: 12px;
+    color: #bbb;
+}
+
+.char-count.warning {
+    color: #e67e22;
+}
+
+.char-count.error {
+    color: #e74c3c;
 }
 
 .order-summary {

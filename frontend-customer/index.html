@@ -61,7 +61,13 @@
             </div>
 
             <h2 class="section-title">备注 (可选)</h2>
-            <textarea id="remark" class="remark-input" placeholder="有什么特殊要求可以告诉我们..." rows="3"></textarea>
+            <div class="remark-wrapper">
+                <textarea id="remark" class="remark-input" placeholder="请输入文字备注，表情符号可能无法正常打印哦～" rows="3" maxlength="200"></textarea>
+                <div class="remark-footer">
+                    <span class="remark-tip">💡 建议使用文字描述，表情包可能无法打印</span>
+                    <span class="char-count"><span id="charCount">0</span>/200</span>
+                </div>
+            </div>
 
             <div class="order-summary">
                 <div class="summary-row">

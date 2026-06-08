@@ -5,6 +5,7 @@ import com.coffee.dto.OrderResponse;
 import com.coffee.entity.CoffeeOrder;
 import com.coffee.printer.LabelPrinterService;
 import com.coffee.repository.OrderRepository;
+import com.coffee.util.CharacterSafeUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,8 @@ public class OrderServiceImpl implements OrderService {
 
     private static final Random RANDOM = new Random();
 
+    private static final int MAX_REMARK_LENGTH = 200;
+
     @Override
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
@@ -34,6 +37,12 @@ public class OrderServiceImpl implements OrderService {
         String pickupCode = generatePickupCode();
 
         double price = calculatePrice(request.getCoffeeType());
+
+        String safeRemark = CharacterSafeUtil.safeRemark(request.getRemark(), MAX_REMARK_LENGTH);
+
+        if (request.getRemark() != null && !request.getRemark().equals(safeRemark)) {
+            log.info("备注内容已进行安全处理: orderNo={}", orderNo);
+        }
 
         CoffeeOrder order = CoffeeOrder.builder()
                 .orderNo(orderNo)
@@ -43,7 +52,7 @@ public class OrderServiceImpl implements OrderService {
                 .lessSugar(request.getLessSugar())
                 .status(CoffeeOrder.OrderStatus.PENDING)
                 .price(price)
-                .remark(request.getRemark())
+                .remark(safeRemark)
                 .createdAt(LocalDateTime.now())
                 .build();
 
@@ -53,10 +62,10 @@ public class OrderServiceImpl implements OrderService {
         try {
             boolean printed = labelPrinterService.printOrderLabel(order);
             if (!printed) {
-                log.warn("订单标签打印失败: orderNo={}", orderNo);
+                log.warn("订单标签打印失败，但不影响订单创建: orderNo={}", orderNo);
             }
-        } catch (Exception e) {
-            log.error("打印标签异常", e);
+        } catch (Throwable t) {
+            log.error("打印标签发生严重异常，但不影响订单创建: orderNo={}", orderNo, t);
         }
 
         return convertToResponse(order);

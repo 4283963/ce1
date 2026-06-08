@@ -28,9 +28,35 @@ let statusTimer = null;
 document.addEventListener('DOMContentLoaded', function() {
     initMenuSelection();
     initPriceUpdate();
+    initRemarkInput();
     initOrderButton();
     initBackButton();
 });
+
+function initRemarkInput() {
+    const remarkInput = document.getElementById('remark');
+    const charCountEl = document.getElementById('charCount');
+
+    function updateCharCount() {
+        const len = remarkInput.value.length;
+        charCountEl.textContent = len;
+
+        charCountEl.parentElement.classList.remove('warning', 'error');
+        if (len >= 180) {
+            charCountEl.parentElement.classList.add('error');
+        } else if (len >= 150) {
+            charCountEl.parentElement.classList.add('warning');
+        }
+
+        if (len > 200) {
+            remarkInput.value = remarkInput.value.substring(0, 200);
+            charCountEl.textContent = 200;
+        }
+    }
+
+    remarkInput.addEventListener('input', updateCharCount);
+    updateCharCount();
+}
 
 function initMenuSelection() {
     const coffeeItems = document.querySelectorAll('.coffee-item');
