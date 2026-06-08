@@ -24,6 +24,9 @@ const statusClass = {
 
 let currentOrder = null;
 let statusTimer = null;
+let sseSource = null;
+let audioContext = null;
+let notificationShown = false;
 
 document.addEventListener('DOMContentLoaded', function() {
     initMenuSelection();
@@ -31,7 +34,112 @@ document.addEventListener('DOMContentLoaded', function() {
     initRemarkInput();
     initOrderButton();
     initBackButton();
+    initNotificationClose();
 });
+
+function initAudioContext() {
+    if (!audioContext) {
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+            console.warn('浏览器不支持 Web Audio API', e);
+        }
+    }
+    if (audioContext && audioContext.state === 'suspended') {
+        audioContext.resume();
+    }
+}
+
+function playNotificationSound() {
+    initAudioContext();
+    if (!audioContext) return;
+
+    try {
+        const playBeep = (time, frequency, duration) => {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency;
+
+            gainNode.gain.setValueAtTime(0, time);
+            gainNode.gain.linearRampToValueAtTime(0.4, time + 0.02);
+            gainNode.gain.setValueAtTime(0.4, time + duration - 0.02);
+            gainNode.gain.linearRampToValueAtTime(0, time + duration);
+
+            oscillator.start(time);
+            oscillator.stop(time + duration);
+        };
+
+        const now = audioContext.currentTime;
+        playBeep(now, 1200, 0.15);
+        playBeep(now + 0.25, 1200, 0.15);
+
+        const oscillator3 = audioContext.createOscillator();
+        const gainNode3 = audioContext.createGain();
+        oscillator3.connect(gainNode3);
+        gainNode3.connect(audioContext.destination);
+        oscillator3.type = 'sine';
+        oscillator3.frequency.setValueAtTime(880, now + 0.5);
+        oscillator3.frequency.linearRampToValueAtTime(660, now + 0.8);
+        gainNode3.gain.setValueAtTime(0, now + 0.5);
+        gainNode3.gain.linearRampToValueAtTime(0.3, now + 0.52);
+        gainNode3.gain.setValueAtTime(0.3, now + 0.78);
+        gainNode3.gain.linearRampToValueAtTime(0, now + 0.8);
+        oscillator3.start(now + 0.5);
+        oscillator3.stop(now + 0.8);
+
+    } catch (e) {
+        console.error('播放提示音失败', e);
+    }
+}
+
+function initNotificationClose() {
+    const closeBtn = document.getElementById('notificationCloseBtn');
+    const overlay = document.getElementById('notificationOverlay');
+
+    closeBtn.addEventListener('click', function() {
+        hideNotification();
+    });
+
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) {
+            hideNotification();
+        }
+    });
+}
+
+function showNotification(order) {
+    if (notificationShown) return;
+    notificationShown = true;
+
+    const overlay = document.getElementById('notificationOverlay');
+    document.getElementById('notifyPickupCode').textContent = order.pickupCode || order.pickup_code || '-';
+
+    const coffeeType = order.coffeeType || order.coffee_type || '';
+    document.getElementById('notifyCoffeeName').textContent = coffeeNames[coffeeType] || coffeeType || '';
+
+    overlay.classList.remove('hidden');
+
+    const modal = overlay.querySelector('.notification-modal');
+    modal.classList.add('notification-flash');
+    setTimeout(() => modal.classList.remove('notification-flash'), 1500);
+
+    playNotificationSound();
+
+    if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200]);
+    }
+}
+
+function hideNotification() {
+    const overlay = document.getElementById('notificationOverlay');
+    overlay.classList.add('hidden');
+    notificationShown = false;
+}
 
 function initRemarkInput() {
     const remarkInput = document.getElementById('remark');
@@ -92,7 +200,10 @@ function updateTotalPrice() {
 
 function initOrderButton() {
     const orderBtn = document.getElementById('orderBtn');
-    orderBtn.addEventListener('click', submitOrder);
+    orderBtn.addEventListener('click', function() {
+        initAudioContext();
+        submitOrder();
+    });
 }
 
 async function submitOrder() {
@@ -123,8 +234,10 @@ async function submitOrder() {
 
         if (data.code === 200) {
             currentOrder = data.data;
+            notificationShown = false;
             showResultPage();
             startStatusPolling();
+            connectSSE(currentOrder.pickupCode);
         } else {
             alert(data.message || '下单失败，请重试');
         }
@@ -134,6 +247,82 @@ async function submitOrder() {
     } finally {
         orderBtn.classList.remove('loading');
         orderBtn.textContent = '立即下单';
+    }
+}
+
+function connectSSE(pickupCode) {
+    disconnectSSE();
+
+    try {
+        const sseUrl = `${API_BASE}/notification/subscribe/${pickupCode}`;
+        sseSource = new EventSource(sseUrl);
+
+        sseSource.addEventListener('connected', function(e) {
+            console.log('SSE 连接成功:', e.data);
+        });
+
+        sseSource.addEventListener('notification', function(e) {
+            try {
+                const notification = JSON.parse(e.data);
+                console.log('收到通知:', notification);
+
+                if (notification.type === 'ORDER_READY') {
+                    handleOrderReady(notification);
+                } else if (notification.type === 'ORDER_STARTED') {
+                    handleOrderStarted(notification);
+                }
+            } catch (err) {
+                console.error('解析通知失败:', err);
+            }
+        });
+
+        sseSource.onerror = function(e) {
+            console.warn('SSE 连接异常:', e);
+            if (sseSource.readyState === EventSource.CLOSED) {
+                console.log('SSE 连接已关闭');
+            }
+        };
+
+        sseSource.onopen = function() {
+            console.log('SSE 连接已打开');
+        };
+
+    } catch (e) {
+        console.error('建立 SSE 连接失败:', e);
+    }
+}
+
+function disconnectSSE() {
+    if (sseSource) {
+        sseSource.close();
+        sseSource = null;
+        console.log('SSE 连接已断开');
+    }
+}
+
+function handleOrderStarted(notification) {
+    if (!currentOrder) return;
+
+    if (notification.pickupCode === currentOrder.pickupCode) {
+        currentOrder.status = 'MAKING';
+        updateStatusDisplay('MAKING');
+        console.log('咖啡师开始制作啦！');
+    }
+}
+
+function handleOrderReady(notification) {
+    if (!currentOrder) return;
+
+    if (notification.pickupCode === currentOrder.pickupCode) {
+        currentOrder.status = 'COMPLETED';
+        updateStatusDisplay('COMPLETED');
+
+        clearInterval(statusTimer);
+        statusTimer = null;
+
+        showNotification(currentOrder);
+
+        disconnectSSE();
     }
 }
 
@@ -162,6 +351,7 @@ function startStatusPolling() {
 
     statusTimer = setInterval(async () => {
         if (!currentOrder) return;
+        if (currentOrder.status === 'COMPLETED') return;
 
         try {
             const response = await fetch(`${API_BASE}/customer/orders/${currentOrder.pickupCode}`);
@@ -171,8 +361,8 @@ function startStatusPolling() {
                 currentOrder = data.data;
                 updateStatusDisplay(currentOrder.status);
 
-                if (currentOrder.status === 'COMPLETED') {
-                    clearInterval(statusTimer);
+                if (currentOrder.status === 'COMPLETED' && !notificationShown) {
+                    showNotification(currentOrder);
                 }
             }
         } catch (error) {
@@ -188,7 +378,11 @@ function initBackButton() {
             clearInterval(statusTimer);
             statusTimer = null;
         }
+
+        disconnectSSE();
+
         currentOrder = null;
+        notificationShown = false;
 
         document.getElementById('resultPage').classList.remove('active');
         document.getElementById('menuPage').classList.add('active');

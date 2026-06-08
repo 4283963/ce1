@@ -1,8 +1,10 @@
 package com.coffee.service;
 
 import com.coffee.dto.CreateOrderRequest;
+import com.coffee.dto.OrderNotification;
 import com.coffee.dto.OrderResponse;
 import com.coffee.entity.CoffeeOrder;
+import com.coffee.notification.SseNotificationManager;
 import com.coffee.printer.LabelPrinterService;
 import com.coffee.repository.OrderRepository;
 import com.coffee.util.CharacterSafeUtil;
@@ -25,6 +27,7 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final LabelPrinterService labelPrinterService;
+    private final SseNotificationManager notificationManager;
 
     private static final Random RANDOM = new Random();
 
@@ -120,6 +123,15 @@ public class OrderServiceImpl implements OrderService {
         order = orderRepository.save(order);
 
         log.info("订单开始制作: orderNo={}", order.getOrderNo());
+
+        try {
+            OrderNotification notification = OrderNotification.orderStarted(
+                    order.getPickupCode(), order.getOrderNo(), order.getCoffeeType());
+            notificationManager.sendNotification(notification);
+        } catch (Throwable t) {
+            log.error("发送开始制作通知失败，但不影响订单流程: orderNo={}", order.getOrderNo(), t);
+        }
+
         return convertToResponse(order);
     }
 
@@ -138,6 +150,16 @@ public class OrderServiceImpl implements OrderService {
         order = orderRepository.save(order);
 
         log.info("订单制作完成: orderNo={}", order.getOrderNo());
+
+        try {
+            OrderNotification notification = OrderNotification.orderReady(
+                    order.getPickupCode(), order.getOrderNo(), order.getCoffeeType());
+            notificationManager.sendNotification(notification);
+            log.info("已发送取餐通知: pickupCode={}", order.getPickupCode());
+        } catch (Throwable t) {
+            log.error("发送取餐通知失败，但不影响订单流程: orderNo={}", order.getOrderNo(), t);
+        }
+
         return convertToResponse(order);
     }
 
