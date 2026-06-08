@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后厨管理后台 - 咖啡点点</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="top-header">
+            <div class="header-content">
+                <h1>☕ 咖啡点点 · 后厨管理</h1>
+                <div class="header-stats">
+                    <span class="stat-item">
+                        <span class="stat-label">待制作</span>
+                        <span class="stat-value pending-count" id="pendingCount">0</span>
+                    </span>
+                    <span class="stat-item">
+                        <span class="stat-label">制作中</span>
+                        <span class="stat-value making-count" id="makingCount">0</span>
+                    </span>
+                    <span class="stat-item">
+                        <span class="stat-label">今日完成</span>
+                        <span class="stat-value completed-count" id="completedCount">0</span>
+                    </span>
+                </div>
+                <button class="refresh-btn" id="refreshBtn">🔄 刷新</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="active">当前订单</button>
+                <button class="tab-btn" data-tab="all">全部订单</button>
+            </div>
+
+            <div class="tab-content" id="activeTab">
+                <div class="order-sections">
+                    <div class="order-section">
+                        <div class="section-header">
+                            <h2>📋 待制作</h2>
+                            <span class="badge" id="pendingBadge">0</span>
+                        </div>
+                        <div class="order-list" id="pendingList">
+                            <div class="empty-state">暂无待制作订单</div>
+                        </div>
+                    </div>
+
+                    <div class="order-section">
+                        <div class="section-header">
+                            <h2>☕ 制作中</h2>
+                            <span class="badge making" id="makingBadge">0</span>
+                        </div>
+                        <div class="order-list" id="makingList">
+                            <div class="empty-state">暂无制作中订单</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content hidden" id="allTab">
+                <div class="order-section">
+                    <div class="section-header">
+                        <h2>📊 全部订单</h2>
+                    </div>
+                    <div class="order-list" id="allList">
+                        <div class="empty-state">暂无订单</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

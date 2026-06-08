@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>咖啡点单</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>☕ 咖啡点点</h1>
+            <p class="subtitle">新鲜现磨 · 用心制作</p>
+        </header>
+
+        <div id="menuPage" class="page active">
+            <h2 class="section-title">选择咖啡</h2>
+            <div class="coffee-list">
+                <div class="coffee-item" data-type="AMERICANO" data-price="22">
+                    <div class="coffee-icon">☕</div>
+                    <div class="coffee-info">
+                        <h3>美式咖啡</h3>
+                        <p>经典浓缩，香醇浓郁</p>
+                        <span class="price">¥22</span>
+                    </div>
+                    <div class="radio-wrapper">
+                        <input type="radio" name="coffeeType" value="AMERICANO" id="coffeeAmericano" checked>
+                        <label for="coffeeAmericano"></label>
+                    </div>
+                </div>
+                <div class="coffee-item" data-type="LATTE" data-price="28">
+                    <div class="coffee-icon">🥛</div>
+                    <div class="coffee-info">
+                        <h3>拿铁咖啡</h3>
+                        <p>丝滑奶泡，奶香浓郁</p>
+                        <span class="price">¥28</span>
+                    </div>
+                    <div class="radio-wrapper">
+                        <input type="radio" name="coffeeType" value="LATTE" id="coffeeLatte">
+                        <label for="coffeeLatte"></label>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-title">定制选项</h2>
+            <div class="options">
+                <div class="option-item">
+                    <span class="option-label">加冰</span>
+                    <label class="switch">
+                        <input type="checkbox" id="iced" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="option-item">
+                    <span class="option-label">少糖</span>
+                    <label class="switch">
+                        <input type="checkbox" id="lessSugar">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <h2 class="section-title">备注 (可选)</h2>
+            <textarea id="remark" class="remark-input" placeholder="有什么特殊要求可以告诉我们..." rows="3"></textarea>
+
+            <div class="order-summary">
+                <div class="summary-row">
+                    <span>合计</span>
+                    <span class="total-price" id="totalPrice">¥22</span>
+                </div>
+                <button class="order-btn" id="orderBtn">
+                    立即下单
+                </button>
+            </div>
+        </div>
+
+        <div id="resultPage" class="page">
+            <div class="result-card">
+                <div class="success-icon">✅</div>
+                <h2>下单成功！</h2>
+                <p class="result-desc">请凭取餐码到前台取餐</p>
+
+                <div class="pickup-code-box">
+                    <div class="pickup-label">取餐码</div>
+                    <div class="pickup-code" id="pickupCode">-</div>
+                </div>
+
+                <div class="order-detail">
+                    <div class="detail-row">
+                        <span>饮品</span>
+                        <span id="detailCoffee">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>温度</span>
+                        <span id="detailTemp">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>糖度</span>
+                        <span id="detailSugar">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>金额</span>
+                        <span id="detailPrice">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>状态</span>
+                        <span class="status-badge" id="detailStatus">-</span>
+                    </div>
+                </div>
+
+                <button class="back-btn" id="backBtn">再点一杯</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
